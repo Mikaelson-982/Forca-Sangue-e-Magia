@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forca Sangue &amp; Magia</title>
+<style>
+  :root{--bg:#0d0709;--card:#1a0f13;--card2:#26161c;--line:#47252f;--text:#f4ebe6;--muted:#bda6a6;--red:#b3132f;--red2:#e0334f;--gold:#d9b36c;--ok:#2f9e65;--bad:#c8384a}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;color:var(--text);line-height:1.45;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(ellipse at top,#3a0d18 0%,var(--bg) 60%) fixed,var(--bg);display:flex;justify-content:center;padding:16px}
+  main{width:100%;max-width:640px;margin:auto 0}
+  h1,h2,.serif{font-family:Georgia,"Times New Roman",serif}
+  h1{font-size:clamp(2rem,8vw,3rem);text-align:center;line-height:1.15}
+  h1 span{color:var(--red2)}
+  .sub{text-align:center;color:var(--muted);margin:8px 0 20px}
+  .screen{display:none}
+  .screen.active{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 18px 50px #0008}
+  .label{font-size:.85rem;color:var(--gold);margin:16px 0 8px;font-weight:600;display:block}
+  .panel>.label:first-child{margin-top:0}
+  .group{display:grid;gap:8px;grid-template-columns:repeat(2,1fr)}
+  .group.three{grid-template-columns:repeat(3,1fr)}
+  button,input{font:inherit;color:var(--text);border-radius:10px;border:1px solid var(--line);background:var(--card2)}
+  button{cursor:pointer;padding:10px;transition:border-color .2s,background .2s}
+  button:hover:not(:disabled){border-color:var(--red2)}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  button:disabled{cursor:default;opacity:.5}
+  .group button small{display:block;color:var(--muted);font-size:.74rem}
+  .group button[aria-pressed="true"]{background:var(--red);border-color:var(--red2)}
+  .group button[aria-pressed="true"] small{color:#ffdce2}
+  input{padding:11px;width:100%;min-width:0}
+  .row{display:flex;gap:8px}
+  .row button{flex:none}
+  [hidden]{display:none!important}
+  .primary{width:100%;background:var(--red);border-color:var(--red2);font-weight:700;font-size:1.05rem;margin-top:18px;padding:13px}
+  .secondary{width:100%;margin-top:10px}
+  .note{text-align:center;color:var(--muted);font-size:.86rem;margin-top:12px}
+  .error{color:#ff8f9d;font-size:.88rem;margin-top:10px;min-height:1.3em}
+
+  .hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;font-size:.88rem;color:var(--muted);margin-bottom:10px}
+  .hud b{color:var(--text)}
+  .stage{display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:center}
+  svg{width:100%;height:auto;display:block}
+  .wood{stroke:#9a7447;stroke-width:6;stroke-linecap:round;fill:none}
+  .part{stroke:var(--text);stroke-width:4;stroke-linecap:round;fill:none;opacity:0;transition:opacity .35s}
+  .part.on{opacity:1}
+  .tag{display:inline-block;font-size:.74rem;border:1px solid var(--gold);color:var(--gold);border-radius:99px;padding:2px 10px;margin:0 4px 6px 0}
+  #lives{font-size:.95rem;letter-spacing:1px;overflow-wrap:anywhere}
+  #hintText{font-size:.9rem;margin-top:8px;color:var(--muted)}
+  #word{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 22px;margin:18px 0}
+  .chunk{display:flex;gap:4px;max-width:100%}
+  .slot{width:var(--w,28px);min-width:0;height:40px;border-bottom:3px solid var(--gold);display:grid;place-items:center;font:700 clamp(1rem,5vw,1.5rem) Georgia,serif}
+  .slot.fixed{border-color:transparent;width:calc(var(--w,28px)*.6)}
+  .slot.missed{color:#ff8f9d}
+  #word.won .slot:not(.fixed){border-color:var(--ok);color:#8ee8b8}
+  #keyboard{display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
+  #keyboard button{padding:0;height:44px;font-weight:700}
+  #keyboard button.hit{background:var(--ok);border-color:#7ee2ad;opacity:1}
+  #keyboard button.miss{background:#0d0709;opacity:.35;text-decoration:line-through}
+  .helps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;font-size:.88rem}
+  #solveBox{margin-top:10px}
+  #end{margin-top:14px;text-align:center;background:var(--card2);border-radius:12px;padding:16px;border:1px solid var(--line)}
+  #end h2{font-size:1.4rem;margin-bottom:4px}
+  .link{background:none;border:none;color:var(--muted);text-decoration:underline;display:block;margin:12px auto 0}
+  .shake{animation:shake .35s}
+  @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+  footer{text-align:center;color:var(--muted);font-size:.75rem;margin-top:16px}
+  @media(max-width:480px){.panel{padding:14px}.stage{grid-template-columns:105px 1fr}#keyboard{grid-template-columns:repeat(7,1fr)}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section id="home" class="screen active">
+    <h1>Forca <span>Sangue &amp; Magia</span></h1>
+    <p class="sub">Para fãs de The Vampire Diaries, The Originals e Legacies<br><small>⚠️ Contém spoilers das três séries</small></p>
+    <div class="panel">
+      <p class="label">Modo de jogo</p>
+      <div class="group" data-opt="mode">
+        <button data-v="solo" aria-pressed="true">1 jogador<small>Acumule vitórias seguidas</small></button>
+        <button data-v="duo">2 jogadores<small>Um escolhe, o outro adivinha</small></button>
+      </div>
+      <div id="soloBox">
+        <p class="label">Escolha a série</p>
+        <div class="group" data-opt="series">
+          <button data-v="all" aria-pressed="true">🌙 Universo completo<small>As três misturadas</small></button>
+          <button data-v="tvd">🩸 The Vampire Diaries<small>Mystic Falls</small></button>
+          <button data-v="to">⚜️ The Originals<small>Nova Orleans</small></button>
+          <button data-v="leg">🔮 Legacies<small>Escola Salvatore</small></button>
+        </div>
+        <p class="label">Categoria</p>
+        <div class="group" data-opt="category">
+          <button data-v="all" aria-pressed="true">Todas</button>
+          <button data-v="p">👤 Personagens</button>
+          <button data-v="l">🏰 Lugares e grupos</button>
+          <button data-v="m">✨ Magia e criaturas</button>
+        </div>
+      </div>
+      <div id="duoBox" hidden>
+        <p class="label">Nomes dos jogadores</p>
+        <div class="row">
+          <input id="p1" maxlength="14" placeholder="Jogador 1" aria-label="Nome do jogador 1">
+          <input id="p2" maxlength="14" placeholder="Jogador 2" aria-label="Nome do jogador 2">
+        </div>
+      </div>
+      <p class="label">Dificuldade</p>
+      <div class="group three" data-opt="level">
+        <button data-v="easy">Humano<small>8 erros</small></button>
+        <button data-v="normal" aria-pressed="true">Vampiro<small>6 erros</small></button>
+        <button data-v="hard">Original<small>4 erros, sem dica</small></button>
+      </div>
+      <button class="primary" id="start">Começar a jogar</button>
+      <p class="note" id="record"></p>
+    </div>
+  </section>
+
+  <section id="setup" class="screen">
+    <form class="panel" id="setupForm" autocomplete="off">
+      <h2 id="setupTitle"></h2>
+      <p class="note" id="setupText" style="margin:6px 0 0"></p>
+      <label class="label" for="secret">Palavra ou nome secreto</label>
+      <div class="row">
+        <input id="secret" type="password" maxlength="26" autocapitalize="characters" spellcheck="false">
+        <button type="button" id="reveal">Mostrar</button>
+      </div>
+      <label class="label" for="secretHint">Dica (opcional)</label>
+      <input id="secretHint" maxlength="80">
+      <p class="error" id="setupError" role="alert"></p>
+      <button class="primary" type="submit">Esconder e jogar</button>
+      <button class="link" type="button" data-home>Voltar ao início</button>
+    </form>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="panel">
+      <div class="hud" id="hud"></div>
+      <div class="stage">
+        <svg id="gallows" viewBox="0 0 120 160" role="img">
+          <path class="wood" d="M10 152H100M30 152V10H82M30 36L56 10"/>
+          <path class="wood" style="stroke-width:3" d="M82 10V30"/>
+          <circle class="part" cx="82" cy="43" r="13"/>
+          <path class="part" d="M82 56V98"/>
+          <path class="part" d="M82 66L64 84"/>
+          <path class="part" d="M82 66L100 84"/>
+          <path class="part" d="M82 98L66 126"/>
+          <path class="part" d="M82 98L98 126"/>
+          <path class="part" style="stroke-width:2" d="M75 37l5 5m0-5l-5 5M84 37l5 5m0-5l-5 5"/>
+          <path class="part" style="stroke-width:2" d="M76 51q6-5 12 0"/>
+        </svg>
+        <div>
+          <span class="tag" id="serieTag"></span><span class="tag" id="catTag"></span>
+          <p id="lives" aria-live="polite"></p>
+          <p id="hintText" aria-live="polite"></p>
+        </div>
+      </div>
+      <div id="word"></div>
+      <p class="note" id="status" aria-live="polite" style="margin:0 0 10px"></p>
+      <div id="controls">
+        <div id="keyboard"></div>
+        <div class="helps">
+          <button id="hint">💡 Ver dica</button>
+          <button id="letter">🩸 Revelar letra</button>
+        </div>
+        <form class="row" id="solveBox" autocomplete="off">
+          <input id="solve" maxlength="30" placeholder="Resposta completa" aria-label="Chutar a resposta completa">
+          <button>Chutar</button>
+        </form>
+        <p class="note" style="font-size:.76rem;margin-top:6px">Revelar letra custa 1 erro. Chute errado custa 2.</p>
+      </div>
+      <div id="end" hidden>
+        <h2 id="endTitle"></h2>
+        <p id="endText"></p>
+        <button class="primary" id="next"></button>
+      </div>
+      <button class="link" id="sound">🔊 Som ligado</button>
+      <button class="link" data-home>Voltar ao início</button>
+    </div>
+  </section>
+  <footer>Jogo não oficial, feito de fã para fã.</footer>
+</main>
+
+<script>
+"use strict";
+// Formato: [categoria, resposta, dica]  (p = personagem, l = lugar/grupo, m = magia/criatura)
+// Para adicionar palavras, basta seguir o mesmo formato. Acentos são reconhecidos automaticamente.
+const WORDS = {
+tvd:[
+ ["p","Elena Gilbert","Doppelgänger que escreve em um diário"],
+ ["p","Stefan Salvatore","O irmão mais novo, também conhecido como Estripador"],
+ ["p","Damon Salvatore","O irmão mais velho, sarcástico e fã de bourbon"],
+ ["p","Bonnie Bennett","Bruxa e melhor amiga de Elena"],
+ ["p","Caroline Forbes","Foi eleita Miss Mystic Falls"],
+ ["p","Katherine Pierce","Nasceu com o nome Katerina Petrova"],
+ ["p","Jeremy Gilbert","O irmão caçador de Elena"],
+ ["p","Matt Donovan","Humano que trabalha no bar da cidade"],
+ ["p","Tyler Lockwood","Lobisomem que se torna híbrido"],
+ ["p","Silas","Imortal que amava Amara"],
+ ["l","Mystic Falls","A cidade onde tudo começa"],
+ ["l","Mystic Grill","Bar e restaurante onde a turma se encontra"],
+ ["l","Ponte Wickery","Local de um acidente que muda a vida de Elena"],
+ ["l","Sociedade Augustine","Grupo que fazia experimentos com vampiros"],
+ ["l","Whitmore","A faculdade da região"],
+ ["m","Verbena","Planta que protege contra a compulsão"],
+ ["m","Lápis-lazúli","Pedra dos anéis que protegem do sol"],
+ ["m","Doppelgänger","Cópia idêntica de outra pessoa"],
+ ["m","Compulsão","Poder vampírico de controlar a mente"],
+ ["m","Pedra da Lua","Objeto ligado à Maldição do Sol e da Lua"]
+],
+to:[
+ ["p","Niklaus Mikaelson","O híbrido original"],
+ ["p","Elijah Mikaelson","O irmão de terno e código de honra"],
+ ["p","Rebekah Mikaelson","A irmã que sonha em ser humana"],
+ ["p","Freya Mikaelson","A irmã bruxa levada por Dahlia"],
+ ["p","Hayley Marshall","Loba e mãe de Hope"],
+ ["p","Marcel Gerard","Criado por Klaus, governou o French Quarter"],
+ ["p","Davina Claire","Jovem bruxa ligada à Colheita"],
+ ["p","Camille","Bartender que estuda a mente humana"],
+ ["p","Dahlia","Tia poderosa dos irmãos Originais"],
+ ["p","Lucien Castle","O primeiro vampiro transformado por Klaus"],
+ ["l","Nova Orleans","A cidade que os Mikaelson ajudaram a construir"],
+ ["l","French Quarter","O bairro disputado por vampiros e bruxas"],
+ ["l","Lobos Crescentes","A alcateia de Hayley"],
+ ["l","Bayou","Região pantanosa onde vivem os lobos"],
+ ["m","Carvalho Branco","A madeira capaz de matar um Original"],
+ ["m","A Colheita","Ritual das bruxas de Nova Orleans"],
+ ["m","Híbrido","Mistura de duas naturezas sobrenaturais"],
+ ["m","Adaga de Prata","Com cinzas, faz um Original adormecer"],
+ ["m","O Vazio","Entidade antiga chamada Inadu"],
+ ["m","Sempre e Para Sempre","A promessa da família Mikaelson"]
+],
+leg:[
+ ["p","Hope Mikaelson","A primeira tríbrida"],
+ ["p","Josie Saltzman","Gêmea gentil que sabe sifonar magia"],
+ ["p","Lizzie Saltzman","Gêmea intensa e dramática"],
+ ["p","Landon Kirby","Ele renasce das cinzas"],
+ ["p","Rafael Waithe","Lobo e irmão de criação de Landon"],
+ ["p","Milton Greasley","Vampiro fã de quadrinhos, o MG"],
+ ["p","Penelope Park","Bruxa que namorou Josie"],
+ ["p","Dorian Williams","Pesquisador que ajuda Alaric"],
+ ["p","Sebastian","Vampiro antigo que se envolve com Lizzie"],
+ ["p","Necromante","Vilão teatral que controla os mortos"],
+ ["l","Escola Salvatore","Lar de jovens com dons sobrenaturais"],
+ ["l","Triad Industries","Organização interessada em Malivore"],
+ ["m","Malivore","Poço que apaga criaturas da memória do mundo"],
+ ["m","Tríbrida","Bruxa, loba e vampira em uma só pessoa"],
+ ["m","Fênix","A criatura que Landon é"],
+ ["m","Sifonadora","Bruxa que precisa absorver magia"],
+ ["m","Gárgula","Criatura de pedra que ataca a escola"],
+ ["m","A Fusão","Ritual que ameaça os gêmeos Gemini"],
+ ["m","Dragão","Monstro que cospe fogo e busca um artefato"],
+ ["m","Lobisomem","Criatura ligada à lua cheia"]
+]
+};
+
+const NAMES={tvd:"The Vampire Diaries",to:"The Originals",leg:"Legacies",duo:"Desafio"};
+const CATS={p:"Personagem",l:"Lugar ou grupo",m:"Magia ou criatura",duo:"2 jogadores"};
+const LIVES={easy:8,normal:6,hard:4};
+const MULT={easy:1,normal:1.5,hard:2};
+const $=id=>document.getElementById(id);
+const config={mode:"solo",series:"all",category:"all",level:"normal"};
+let run=null, round=null, muted=false, audio=null, memory={};
+
+// transforma "É" em "E" e "Ç" em "C"
+const plain=t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
+const isLetter=c=>/^[A-Z]$/.test(c);
+const onlyLetters=t=>plain(t).replace(/[^A-Z]/g,"");
+const shuffle=list=>{const a=[...list];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));window.scrollTo(0,0);}
+function beep(notes,type="sine"){
+  if(muted) return;
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    audio.resume();
+    notes.forEach((f,i)=>{
+      const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime+i*.09;
+      o.type=type;o.frequency.value=f;
+      v.gain.setValueAtTime(.08,t);v.gain.exponentialRampToValueAtTime(.001,t+.18);
+      o.connect(v).connect(audio.destination);o.start(t);o.stop(t+.2);
+    });
+  }catch(e){}
+}
+const key=()=>`sm-forca:${config.series}:${config.category}:${config.level}`;
+function getRecord(){
+  try{const r=JSON.parse(localStorage.getItem(key()));if(r)return r;}catch(e){}
+  return memory[key()]||{points:0,streak:0};
+}
+function setRecord(r){memory[key()]=r;try{localStorage.setItem(key(),JSON.stringify(r));}catch(e){}}
+
+function updateMenu(){
+  const duo=config.mode==="duo";
+  $("soloBox").hidden=duo;$("duoBox").hidden=!duo;
+  const r=getRecord();
+  $("record").textContent=!duo&&r.points?`🏆 Recorde: ${r.points} pts e ${r.streak} vitória(s) seguida(s)`:"";
+}
+document.querySelectorAll("[data-opt]").forEach(group=>{
+  group.querySelectorAll("button").forEach(b=>{
+    if(!b.hasAttribute("aria-pressed")) b.setAttribute("aria-pressed","false");
+    b.addEventListener("click",()=>{
+      config[group.dataset.opt]=b.dataset.v;
+      group.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+      updateMenu();
+    });
+  });
+});
+
+function pool(){
+  const keys=config.series==="all"?Object.keys(WORDS):[config.series];
+  return keys.flatMap(k=>WORDS[k].filter(w=>config.category==="all"||w[0]===config.category)
+    .map(([cat,answer,hint])=>({serie:k,cat,answer,hint})));
+}
+function start(){
+  if(config.mode==="duo"){
+    run={duo:true,names:[$("p1").value.trim()||"Jogador 1",$("p2").value.trim()||"Jogador 2"],scores:[0,0],setter:0};
+    askSecret();
+  }else{
+    run={duo:false,deck:shuffle(pool()),points:0,streak:0};
+    soloRound();
+  }
+}
+function soloRound(){
+  if(!run.deck.length){
+    // recomeça o baralho sem repetir logo a última palavra
+    run.deck=shuffle(pool());
+    const end=run.deck.length-1;
+    if(round&&end>0&&run.deck[end].answer===round.answer) run.deck.unshift(run.deck.pop());
+  }
+  play(run.deck.pop());
+}
+function askSecret(){
+  $("setupForm").reset();
+  $("secret").type="password";$("reveal").textContent="Mostrar";$("setupError").textContent="";
+  $("setupTitle").textContent=`Vez de ${run.names[run.setter]} escolher`;
+  $("setupText").textContent=`${run.names[1-run.setter]}, não olhe para a tela!`;
+  show("setup");
+  $("secret").focus();
+}
+$("setupForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const answer=$("secret").value.trim().replace(/\s+/g," ").replace(/’/g,"'");
+  if(!/^[A-Z '\-]+$/.test(plain(answer))||onlyLetters(answer).length<2){
+    $("setupError").textContent="Use pelo menos 2 letras. São aceitos acentos, espaços, hífen e apóstrofo.";
+    return;
+  }
+  play({serie:"duo",cat:"duo",answer,hint:$("secretHint").value.trim()});
+});
+$("reveal").addEventListener("click",()=>{
+  const hidden=$("secret").type==="password";
+  $("secret").type=hidden?"text":"password";
+  $("reveal").textContent=hidden?"Ocultar":"Mostrar";
+});
+
+function play(item){
+  round={...item,max:LIVES[config.level],errors:0,tried:new Set(),hinted:false,revealed:false,over:false};
+  $("serieTag").textContent=NAMES[item.serie];
+  $("catTag").textContent=CATS[item.cat];
+  $("hintText").textContent="";
+  $("status").textContent="Escolha uma letra.";
+  $("solve").value="";
+  $("end").hidden=true;$("controls").hidden=false;
+  const kb=$("keyboard");kb.innerHTML="";
+  for(const letter of "ABCDEFGHIJKLMNOPQRSTUVWXYZ"){
+    const b=document.createElement("button");
+    b.type="button";b.textContent=letter;b.dataset.letter=letter;
+    b.addEventListener("click",()=>guess(letter));
+    kb.appendChild(b);
+  }
+  show("game");
+  draw();
+}
+
+function draw(){
+  const word=$("word");
+  word.innerHTML="";word.classList.toggle("won",round.over&&round.won);
+  const parts=round.answer.split(" ");
+  const longest=Math.max(...parts.map(p=>p.length));
+  const room=(word.clientWidth||300)-(longest-1)*4;
+  word.style.setProperty("--w",Math.max(10,Math.min(30,Math.floor(room/longest)))+"px");
+  const spoken=[];
+  parts.forEach(part=>{
+    const chunk=document.createElement("div");chunk.className="chunk";chunk.setAttribute("aria-hidden","true");
+    for(const char of part){
+      const base=plain(char), slot=document.createElement("span");
+      slot.className="slot";
+      if(!isLetter(base)){slot.classList.add("fixed");slot.textContent=char;spoken.push(char);}
+      else if(round.tried.has(base)){slot.textContent=char.toUpperCase();spoken.push(char);}
+      else if(round.over){slot.textContent=char.toUpperCase();if(!round.won)slot.classList.add("missed");spoken.push(char);}
+      else spoken.push("_");
+      chunk.appendChild(slot);
+    }
+    spoken.push("/");
+    word.appendChild(chunk);
+  });
+  word.setAttribute("aria-label",spoken.slice(0,-1).join(" "));
+  const shown=Math.round(round.errors/round.max*8);
+  document.querySelectorAll(".part").forEach((p,i)=>p.classList.toggle("on",i<shown));
+  const left=round.max-round.errors;
+  $("gallows").setAttribute("aria-label",`Forca: ${round.errors} de ${round.max} erros`);
+  $("lives").textContent="❤️".repeat(left)+"🖤".repeat(round.errors);
+  document.querySelectorAll("#keyboard button").forEach(b=>{
+    const l=b.dataset.letter, used=round.tried.has(l), hit=onlyLetters(round.answer).includes(l);
+    b.disabled=used;
+    b.className=used?(hit?"hit":"miss"):"";
+  });
+  $("hint").disabled=round.hinted||config.level==="hard"||!round.hint;
+  $("hint").textContent=config.level==="hard"?"💡 Sem dica":!round.hint?"💡 Sem dica":"💡 Ver dica";
+  $("letter").disabled=round.revealed||left<=1;
+  hud();
+}
+function hud(){
+  const items=run.duo
+    ?[[run.names[0],run.scores[0]],["Adivinha",run.names[1-run.setter]],[run.names[1],run.scores[1]]]
+    :[["Pontos",run.points],["Sequência",`🔥 ${run.streak}`],["Recorde",getRecord().points]];
+  const box=$("hud");box.innerHTML="";
+  items.forEach(([label,value])=>{
+    const s=document.createElement("span"),b=document.createElement("b");
+    b.textContent=value;s.append(label+": ",b);box.appendChild(s);
+  });
+}
+
+function penalty(n){
+  round.errors=Math.min(round.max,round.errors+n);
+  const g=$("gallows");g.classList.remove("shake");void g.getBoundingClientRect();g.classList.add("shake");
+  beep([200,140],"triangle");
+}
+const solved=()=>[...onlyLetters(round.answer)].every(l=>round.tried.has(l));
+
+function guess(letter){
+  if(!round||round.over||round.tried.has(letter)) return;
+  round.tried.add(letter);
+  if(onlyLetters(round.answer).includes(letter)){$("status").textContent=`✅ Tem a letra ${letter}!`;beep([520,700]);}
+  else{$("status").textContent=`❌ Não tem a letra ${letter}.`;penalty(1);}
+  check();
+}
+function check(){
+  if(solved()) return finish(true);
+  if(round.errors>=round.max) return finish(false);
+  draw();
+}
+function finish(won){
+  round.over=true;round.won=won;
+  let title,text;
+  if(run.duo){
+    const guesser=1-run.setter;
+    run.scores[won?guesser:run.setter]++;
+    title=won?`🏆 ${run.names[guesser]} acertou!`:`💀 ${run.names[run.setter]} venceu a rodada!`;
+    text=`A resposta era: ${round.answer}.`;
+    $("next").textContent="Próxima rodada (trocar de lugar)";
+  }else if(won){
+    run.streak++;
+    const left=round.max-round.errors;
+    const base=100+left*20+Math.min(run.streak-1,5)*25-(round.hinted?30:0);
+    const gain=Math.round(base*MULT[config.level]);
+    run.points+=gain;
+    title="🧛 Você escapou da forca!";
+    text=`${round.answer}. +${gain} pontos`;
+    const r=getRecord();
+    if(run.points>r.points||run.streak>r.streak){
+      if(run.points>r.points&&r.points) text+=" · 🏆 Novo recorde!";
+      setRecord({points:Math.max(r.points,run.points),streak:Math.max(r.streak,run.streak)});
+    }
+    $("next").textContent="Próxima palavra";
+  }else{
+    title="💀 Fim de jogo!";
+    text=`A resposta era: ${round.answer}. Você fez ${run.points} pontos com ${run.streak} vitória(s) seguida(s).`;
+    $("next").textContent="Jogar novamente";
+  }
+  $("endTitle").textContent=title;$("endText").textContent=text;
+  $("status").textContent=round.hint?`Dica: ${round.hint}`:"";
+  $("hintText").textContent="";
+  $("controls").hidden=true;$("end").hidden=false;
+  draw();
+  beep(won?[523,659,784,1047]:[300,240,180,120]);
+  $("next").focus({preventScroll:true});
+  $("end").scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+
+$("next").addEventListener("click",()=>{
+  if(run.duo){run.setter=1-run.setter;askSecret();return;}
+  if(!round.won){run.points=0;run.streak=0;}
+  soloRound();
+});
+$("hint").addEventListener("click",()=>{
+  if(round.over||round.hinted||config.level==="hard"||!round.hint) return;
+  round.hinted=true;$("hintText").textContent="💡 "+round.hint;draw();
+});
+$("letter").addEventListener("click",()=>{
+  if(round.over||round.revealed||round.max-round.errors<=1) return;
+  const hidden=[...new Set(onlyLetters(round.answer))].filter(l=>!round.tried.has(l));
+  const l=shuffle(hidden)[0];
+  round.revealed=true;round.tried.add(l);
+  penalty(1);
+  $("status").textContent=`🩸 Letra revelada: ${l}`;
+  check();
+});
+$("solveBox").addEventListener("submit",e=>{
+  e.preventDefault();
+  const tryAnswer=onlyLetters($("solve").value);
+  if(round.over||!tryAnswer) return;
+  $("solve").value="";
+  if(tryAnswer===onlyLetters(round.answer)){
+    [...tryAnswer].forEach(l=>round.tried.add(l));
+    return finish(true);
+  }
+  penalty(2);
+  $("status").textContent="❌ Não é essa a resposta.";
+  check();
+});
+$("start").addEventListener("click",start);
+document.querySelectorAll("[data-home]").forEach(b=>b.addEventListener("click",()=>{run=null;round=null;$("setupForm").reset();updateMenu();show("home");}));
+$("sound").addEventListener("click",()=>{muted=!muted;$("sound").textContent=muted?"🔇 Som desligado":"🔊 Som ligado";});
+document.addEventListener("keydown",e=>{
+  if(!round||!$("game").classList.contains("active")||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==="INPUT") return;
+  const l=plain(e.key);
+  if(e.key.length===1&&isLetter(l)) guess(l);
+});
+window.addEventListener("resize",()=>{if(round&&$("game").classList.contains("active"))draw();});
+updateMenu();
+</script>
+</body>
+</html>
